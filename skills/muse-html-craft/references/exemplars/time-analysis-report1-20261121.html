@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>なぜ作業時間は短いのか — 1ヶ月の実測分析</title>
+<style>
+  :root{
+    --paper:#FAF7F1; --ink:#20242E; --sub:#5B6373; --line:#E6DFD2; --card:#FFFFFF;
+    --teal:#0E7C6B; --teal-bg:#E3F2EE;
+    --amber:#B97A0C; --amber-bg:#FBF0DA;
+    --plum:#6C5CA8; --plum-bg:#ECE8F7;
+    --gray:#8A93A3; --gray-bg:#ECEEF1;
+    --rose:#BC3B2A; --rose-bg:#FAE9E5;
+    --blue:#2F6FBE; --blue-bg:#E5EEF9;
+    --sleep:#3A4356;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{background:var(--paper); color:var(--ink); font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif; line-height:1.75; font-size:16px;}
+  .wrap{max-width:880px; margin:0 auto; padding:0 20px 72px;}
+  /* hero */
+  .hero{background:var(--ink); color:#F5F1E8; border-radius:0 0 24px 24px; padding:44px 36px 38px; margin:0 -20px 36px;}
+  .hero .kicker{font-size:13px; letter-spacing:.18em; color:#C9BFA9; margin-bottom:14px;}
+  .hero h1{font-size:30px; line-height:1.45; font-weight:700; margin-bottom:16px;}
+  .hero p{font-size:16px; color:#DAD4C6; max-width:640px;}
+  .hero .q{background:#2B303D; border-left:4px solid var(--amber); border-radius:8px; padding:14px 18px; margin-top:22px; font-size:15px; color:#EDE8DC;}
+  .hero .q b{color:#F3C96B;}
+  /* sections */
+  section{margin-bottom:52px;}
+  .sec-head{display:flex; align-items:baseline; gap:12px; margin-bottom:18px; border-bottom:2px solid var(--ink); padding-bottom:8px;}
+  .sec-head .no{font-size:13px; font-weight:700; letter-spacing:.14em; color:var(--rose);}
+  .sec-head h2{font-size:23px; font-weight:700;}
+  .lead{font-size:17px; margin-bottom:16px;}
+  p{margin-bottom:12px;}
+  .small{font-size:13.5px; color:var(--sub);}
+  /* KPI cards */
+  .kpis{display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin:20px 0 8px;}
+  .kpi{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px 14px 14px; text-align:center;}
+  .kpi .num{font-size:32px; font-weight:800; line-height:1.15;}
+  .kpi .lbl{font-size:13px; color:var(--sub); margin-top:6px; line-height:1.5;}
+  .kpi.teal .num{color:var(--teal);} .kpi.rose .num{color:var(--rose);} .kpi.amber .num{color:var(--amber);} .kpi.plum .num{color:var(--plum);}
+  /* stacked bar */
+  .bar{display:flex; height:64px; border-radius:12px; overflow:hidden; margin:18px 0 10px; border:1px solid var(--line);}
+  .bar div{display:flex; align-items:center; justify-content:center; color:#fff; font-size:13px; font-weight:700; text-align:center; line-height:1.3; padding:4px;}
+  .legend{display:flex; flex-wrap:wrap; gap:8px 18px; font-size:13.5px; color:var(--sub); margin-bottom:6px;}
+  .dot{display:inline-block; width:11px; height:11px; border-radius:3px; margin-right:6px; vertical-align:-1px;}
+  /* compare cols */
+  .cols{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:16px 0;}
+  .col{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px;}
+  .col h3{font-size:16px; margin-bottom:10px;}
+  .col.design h3{color:var(--blue);} .col.real h3{color:var(--rose);}
+  .col ul{list-style:none;} .col li{padding:7px 0; border-bottom:1px dashed var(--line); font-size:15px; display:flex; justify-content:space-between; gap:10px;}
+  .col li:last-child{border-bottom:none;}
+  .col li b{white-space:nowrap;}
+  /* cause cards */
+  .causes{display:grid; grid-template-columns:1fr 1fr; gap:14px;}
+  .cause{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px;}
+  .cause.wide{grid-column:1 / -1;}
+  .cause h3{font-size:17px; margin-bottom:4px; display:flex; justify-content:space-between; align-items:baseline; gap:8px;}
+  .cause h3 .cnt{font-size:13px; color:#fff; background:var(--ink); border-radius:999px; padding:2px 10px; white-space:nowrap;}
+  .cause .amt{font-size:14px; font-weight:700; color:var(--rose); margin-bottom:8px;}
+  .cause ul{list-style:none; font-size:14.5px;}
+  .cause li{padding:6px 0 6px 16px; position:relative; border-bottom:1px dashed var(--line);}
+  .cause li:last-child{border-bottom:none;}
+  .cause li::before{content:""; position:absolute; left:0; top:15px; width:7px; height:7px; border-radius:50%; background:var(--amber);}
+  /* routine table */
+  table{width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:14px; overflow:hidden; font-size:14.5px;}
+  th{background:var(--ink); color:#F5F1E8; text-align:left; padding:11px 12px; font-size:13.5px;}
+  td{padding:10px 12px; border-top:1px solid var(--line); vertical-align:top;}
+  tr td:first-child{font-weight:600; white-space:nowrap;}
+  .badge{display:inline-block; font-size:12px; font-weight:700; border-radius:999px; padding:2px 10px; white-space:nowrap;}
+  .b-ok{background:var(--teal-bg); color:var(--teal);}
+  .b-long{background:var(--amber-bg); color:var(--amber);}
+  .b-cut{background:var(--rose-bg); color:var(--rose);}
+  .b-shape{background:#F3E2EF; color:#9C3B7E;}
+  .b-unknown{background:var(--gray-bg); color:var(--sub);}
+  /* rank list */
+  .rank{list-style:none; counter-reset:r;}
+  .rank li{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px 14px 58px; margin-bottom:10px; position:relative; font-size:15px;}
+  .rank li::before{counter-increment:r; content:counter(r); position:absolute; left:14px; top:12px; width:30px; height:30px; border-radius:50%; background:var(--rose); color:#fff; font-weight:800; display:flex; align-items:center; justify-content:center; font-size:15px;}
+  .rank li b{display:block; font-size:16px;}
+  /* steps */
+  .steps{display:grid; gap:14px;}
+  .step{background:var(--card); border:1px solid var(--line); border-left:6px solid var(--teal); border-radius:14px; padding:20px;}
+  .step .when{font-size:13px; font-weight:700; letter-spacing:.1em; color:var(--teal); margin-bottom:4px;}
+  .step h3{font-size:18px; margin-bottom:6px;}
+  .step .gain{display:inline-block; background:var(--teal-bg); color:var(--teal); font-weight:700; font-size:13.5px; border-radius:999px; padding:3px 12px; margin-top:6px;}
+  /* before after */
+  .ba{display:flex; align-items:center; gap:14px; margin:18px 0; flex-wrap:wrap;}
+  .ba .box{flex:1; min-width:200px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; text-align:center;}
+  .ba .box .n{font-size:30px; font-weight:800;}
+  .ba .arrow{font-size:26px; color:var(--teal); font-weight:800;}
+  /* dont list */
+  .dont{background:var(--rose-bg); border:1px solid #EFCFC7; border-radius:14px; padding:20px 22px;}
+  .dont h3{color:var(--rose); font-size:16px; margin-bottom:8px;}
+  .dont ul{list-style:none; font-size:15px;}
+  .dont li{padding:5px 0 5px 22px; position:relative;}
+  .dont li::before{content:"×"; position:absolute; left:2px; color:var(--rose); font-weight:800;}
+  /* decision cards */
+  .decs{display:grid; gap:14px;}
+  .dec{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px;}
+  .dec h3{font-size:17px; margin-bottom:10px;}
+  .dec .two{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+  .dec .cell{border-radius:10px; padding:12px 14px; font-size:14.5px;}
+  .dec .yes{background:var(--teal-bg);} .dec .no{background:var(--gray-bg);}
+  .dec .cell b{display:block; font-size:13px; letter-spacing:.06em; margin-bottom:4px;}
+  .dec .yes b{color:var(--teal);} .dec .no b{color:var(--sub);}
+  /* honesty */
+  .honest{background:var(--blue-bg); border:1px solid #C9D9EF; border-radius:14px; padding:20px 22px; font-size:15px;}
+  footer{border-top:1px solid var(--line); padding-top:16px; font-size:13px; color:var(--sub);}
+  @media (max-width:680px){
+    .kpis{grid-template-columns:1fr 1fr;} .causes{grid-template-columns:1fr;} .cols{grid-template-columns:1fr;} .dec .two{grid-template-columns:1fr;}
+    .hero{padding:34px 22px 30px;} .hero h1{font-size:25px;} .bar div{font-size:11px;}
+    td,th{padding:8px;} tr td:first-child{white-space:normal;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="hero">
+  <div class="kicker">2026年10月21日〜11月20日 ・ 1ヶ月の実測分析</div>
+  <h1>作業時間が短いのは、無駄のせいじゃなかった。<br>固定費が先に天井を決めていた。</h1>
+  <p>Todoistのスケジュール履歴474件、開始・終了の記録、睡眠の実測を、7つの角度から全部調べた結果です。結論を先に言うと、遊んでいる時間はほぼありませんでした。時間は「決まった支出」に先に取られ、残りが朝の遅れと夜の膨らみで削られていました。</p>
+  <div class="q">元の問い：<b>「ガチガチに無駄を減らしているのに、なぜ作業時間が短いのか。果たして短いのか。特に朝の計画が長いのは、ながらで立てているからか？」</b></div>
+</div>
+
+<section>
+  <div class="sec-head"><span class="no">結論</span><h2>数字で見る現在地</h2></div>
+  <p class="lead">直接の作業は、壁時計で測って<b>平均6.9時間/日</b>。8時間の物差しより約1時間短いのは本当です。ただし作業の量自体は足りていて、2つの仕事を並行で回す分を合わせると11.8時間分ありました。足りないのは量ではなく、壁時計の方です。</p>
+  <div class="kpis">
+    <div class="kpi teal"><div class="num">6.9<span style="font-size:18px;">時間</span></div><div class="lbl">直接の作業（1日平均）<br>物差しの8時間より約1時間短い</div></div>
+    <div class="kpi amber"><div class="num">348<span style="font-size:18px;">分</span></div><div class="lbl">毎日の固定費（約5.8時間）<br>全部入る日は440分＝覚醒の46%</div></div>
+    <div class="kpi rose"><div class="num">21<span style="font-size:18px;">個</span></div><div class="lbl">見つかった原因の数<br>7種類に分かれる（後半で全部出す）</div></div>
+    <div class="kpi plum"><div class="num">8.5<span style="font-size:18px;">時間</span></div><div class="lbl">今の設計での作業の天井<br>固定費を引いた残りが上限</div></div>
+  </div>
+  <p class="small">起きている時間の86%は計画で埋まっていました。「無駄を減らす」取り組みが効かなかったのではなく、減らす対象の外側に大きな支出が残っていた、というのが実態です。</p>
+</section>
+
+<section>
+  <div class="sec-head"><span class="no">時間の行き先</span><h2>24時間は、どこへ行っているか</h2></div>
+  <p>設計どおりの24時間に、実測の平均を当てはめた図です。仕事を始める前に、生活と「仕事のための仕事」で約7時間が確定しています。</p>
+  <div class="bar">
+    <div style="background:var(--sleep); width:33.3%;">睡眠（設計）<br>8.0時間</div>
+    <div style="background:var(--amber); width:15.8%;">生活の固定<br>3.8時間</div>
+    <div style="background:var(--plum); width:12.5%;">仕事のための仕事<br>3.0時間</div>
+    <div style="background:var(--teal); width:28.8%;">直接の作業<br>6.9時間</div>
+    <div style="background:var(--gray); width:9.6%;">隙間<br>2.3時間</div>
+  </div>
+  <div class="legend">
+    <span><span class="dot" style="background:var(--amber);"></span>生活の固定＝食事3回・風呂・ランニング・散歩・瞑想・寝る前の準備</span>
+    <span><span class="dot" style="background:var(--plum);"></span>仕事のための仕事＝計画・振り返り・夜の設計・週次整備など</span>
+    <span><span class="dot" style="background:var(--gray);"></span>隙間＝計画と計画の間の穴（正体は後述）</span>
+  </div>
+  <p class="small">なお睡眠は設計8時間に対して、実測の平均はベッドにいる時間が約7.9時間、本当に眠っている時間は約6.6時間でした。睡眠の効率（81〜87%）は安定しているので、質の問題ではなく、寝始める時刻が02〜05時にずれていることが問題です。</p>
+</section>
+
+<section>
+  <div class="sec-head"><span class="no">朝の答え</span><h2>計画は長くない。始まるのが遅い</h2></div>
+  <p class="lead">「朝の計画が長いのは、ながらで立てているからでは」という問いへの答えは、<b>計画そのものは長くなかった</b>です。実測できた計画は49分と52分で、計画どおりの50分前後に収まっていました。遅れていたのは計画の長さではなく、<b>計画を始めるまでの方</b>でした。</p>
+  <div class="cols">
+    <div class="col design"><h3>設計どおりの朝（95分）</h3><ul>
+      <li>一食目 <b>30分</b></li>
+      <li>朝の瞑想 <b>15分</b></li>
+      <li>スケジュール計画 <b>50分</b></li>
+      <li>起床 → 作業開始 <b>約95分</b></li>
+    </ul></div>
+    <div class="col real"><h3>実態の朝（中央値 約130分）</h3><ul>
+      <li>起床の始まりが計画より遅い <b>+88〜112分</b></li>
+      <li>計画の始まりが遅れた日 <b>+78分</b></li>
+      <li>悪い日は一食目の区間が間延び <b>約2時間</b></li>
+      <li>起床 → 作業開始 <b>約130分</b></li>
+    </ul></div>
+  </div>
+  <p>「ながら」の記録は、朝ではなく<b>全部、夜</b>にありました。食事をしながら振り返り、寝る前の準備と並行で夜の設計、振り返りと夜の設計の同時進行。朝の計画については、ながらの証拠は1件もありません。</p>
+  <p>悪い日（計画の完了が夕方になった日）の正体は、起床の遅れに一食目区間の約2時間の間延びが重なったものでした。ただし、その2時間に何があったかは記録がなく、ここは断定できません。</p>
+  <p class="small">変化も起きています。11月19日は朝の計画自体がなく65分で作業に入り、11月20日分・21日分の計画は前の夜に済ませていました。朝の計画問題は、前の夜に寄せる形で回避され始めています。</p>
+</section>
+
+<section>
+  <div class="sec-head"><span class="no">原因</span><h2>原因は7種類・21個あった</h2></div>
+  <p>原因を全部拾って重なりを消すと、7種類・21個になりました。ほかに、材料では裏が取れない仮説が4個、調べた結果「原因ではなかった」ものが5個あります。</p>
+  <div class="causes">
+    <div class="cause wide"><h3>固定費の先取り <span class="cnt">4個</span></h3><div class="amt">合計 約348分/日（全部入る日は440分）</div><ul>
+      <li>生活の固定 約193分/日（食事・風呂・運動・寝る前の準備）</li>
+      <li>仕事のための仕事の固定 約134分/日（計画49分＋振り返り48分＋夜の設計52分）</li>
+      <li>風呂60分が入る日と入らない日で、1日の固定費が1時間揺れる</li>
+      <li>週に1回の大きな塊（週次整備・時間分析など）が平均すると約60分/日分ある</li>
+    </ul></div>
+    <div class="cause"><h3>始まりの遅れ <span class="cnt">3個</span></h3><div class="amt">朝だけで約1〜2時間</div><ul>
+      <li>起床の始まりが計画より88〜112分遅い</li>
+      <li>一食目の区間が約2時間に間延びする日がある</li>
+      <li>計画と計画の間に約120分/日の隙間（65〜130分の穴の実例あり）</li>
+    </ul></div>
+    <div class="cause"><h3>作業の膨らみ <span class="cnt">3個</span></h3><div class="amt">夜に集中、平均20〜30分/日</div><ul>
+      <li>振り返りが計画を超過（実測12件中8件、最悪は計画の2倍）</li>
+      <li>夜の設計の超過に加え、延長そのものが運用に組み込まれている</li>
+      <li>夕方の仕事が長引くと、夜の予定がそのまま食われる連鎖型</li>
+    </ul></div>
+    <div class="cause"><h3>夜から朝への連鎖 <span class="cnt">2個</span></h3><div class="amt">翌日にも効くため実効は大きい</div><ul>
+      <li>夜が遅い → 寝始めが02〜05時 → 翌朝の遅れか、睡眠が削られる</li>
+      <li>本当に眠っている時間は平均6.6時間で、設計の8時間に届いていない</li>
+    </ul></div>
+    <div class="cause"><h3>生活の置き方 <span class="cnt">3個</span></h3><div class="amt">形の問題が中心</div><ul>
+      <li>夜の設計が終わってから寝始めるまでに、名前のない時間が1.5〜3時間ある</li>
+      <li>寝る前の準備が4つのタスクに分かれて積んである（うち1つは実在しない部品）</li>
+      <li>「起床」自体が10〜30分の記録タスクになっている</li>
+    </ul></div>
+    <div class="cause"><h3>見え方のズレ <span class="cnt">4個</span></h3><div class="amt">実感を歪める側の原因</div><ul>
+      <li>並行2レーンの二重数えで、計画の合計が実際の枠の最大2.6倍に見える</li>
+      <li>分類できない時間が1日114〜258分あり、その分だけ「仕事の時間」が短く出る</li>
+      <li>タスクが1日17.5件に細切れで、切り替えが約15回ある</li>
+      <li>計画の中身が「時刻を決める」ではなく、翌日22件分のタスクに目標・必須・除く事・止める条件まで書く仕様作りになっている（明日分の説明文は合計約5,700字）</li>
+    </ul></div>
+    <div class="cause"><h3>外の要因 <span class="cnt">2個</span></h3><div class="amt">頻度は低いが波及が大きい</div><ul>
+      <li>バイトの日は帰宅が深夜2時過ぎになり、翌日の朝が崩れる</li>
+      <li>例外日・実験日が通常の型を止める</li>
+    </ul></div>
+  </div>
+  <p style="margin-top:16px;">つながり方はこうです。固定費が天井を下げて余白がないため、夕方が少し長引くだけで夜が超過し、それが延長の形で吸収されて寝始めが遅れ、翌朝の遅れになって返ってきます。小さな遅れが、逃げ場のない構造の中でそのまま作業の減少に見える。これが主の連鎖です。</p>
+  <p class="small">原因ではなかったもの（実測で否定）：計画を当日の朝に作る遅れ／古いタスクの残り／仕事のための仕事の増加／睡眠の質の悪化／朝の計画での「ながら」。仮説のまま残るもの：起床後のスマホ等の記録のない時間、AIとの往復の待ち時間、記録作業そのものの手間、実家での食事のタイミング待ち。</p>
+</section>
+
+<section>
+  <div class="sec-head"><span class="no">日常の点検</span><h2>毎日の繰り返し21種類を、1つずつ見た</h2></div>
+  <p>毎日繰り返す型は21種類ありました。1つ1つの長さは相場並みのものが多く、問題は「種類の多さ × 毎日の繰り返し」と、数個の形の歪みの積み重なりでした。きれいに適正だったのは朝の瞑想だけです（15分×16件、全部一致）。</p>
+  <table>
+    <tr><th style="width:26%;">繰り返し</th><th style="width:20%;">時間の実態</th><th style="width:16%;">判定</th><th>ひとこと</th></tr>
+    <tr><td>1. 起床</td><td>実測10〜30分</td><td><span class="badge b-shape">形がおかしい</span></td><td>起きること自体が記録タスクに。本当の遅延はこの枠の外で起きている</td></tr>
+    <tr><td>2. 一食目</td><td>計画30分、悪い日は区間が約2時間</td><td><span class="badge b-unknown">測れていない</span></td><td>食事の長さは相場どおり。間延びの中身が記録にない</td></tr>
+    <tr><td>3. 朝の瞑想</td><td>15分×16件、全件一致</td><td><span class="badge b-ok">適正</span></td><td>唯一、設計・実績・相場が揃って素直な型</td></tr>
+    <tr><td>4. スケジュール計画</td><td>計画50分、実測49〜52分</td><td><span class="badge b-cut">長い・削れる</span></td><td>中身は時刻決めではなく翌日分の台帳作り。作ったタスクが翌日の管理費を生む</td></tr>
+    <tr><td>5. 作業の区切り方</td><td>1日5〜8枠、切り替え約15回</td><td><span class="badge b-shape">形がおかしい</span></td><td>同じ2つの仕事を枠で割り、2重に記録。管理の単位が増殖している</td></tr>
+    <tr><td>6. 二食目</td><td>30分</td><td><span class="badge b-ok">適正</span></td><td>長さは正常。始まる時刻が日で3時間漂う</td></tr>
+    <tr><td>7. 散歩</td><td>25分、入る日は週の半分ほど</td><td><span class="badge b-long">長いが意味あり</span></td><td>健康の意味は明確。ランニングと両方入る日は重い</td></tr>
+    <tr><td>8. ランニング</td><td>40分＋準備など約10〜15分</td><td><span class="badge b-long">長いが意味あり</span></td><td>中身は適正。置き場所が毎日変わり、作業を割る割り込みになっている</td></tr>
+    <tr><td>9. 風呂</td><td>60分固定、実測なし、週2〜3回</td><td><span class="badge b-cut">長い・削れる</span></td><td>測った値ではなく置いた値。相場（湯船あり30〜40分）より長い部類</td></tr>
+    <tr><td>10. 三食目</td><td>30分</td><td><span class="badge b-ok">適正</span></td><td>長さは正常。深夜1〜2時に食べていた時期があり、今は21〜22時へ改善</td></tr>
+    <tr><td>11. 発想の整理</td><td>7分〜3時間13分と毎回違う</td><td><span class="badge b-shape">形がおかしい</span></td><td>1回の量と上限が決まっていないため、際限なく膨らむ形</td></tr>
+    <tr><td>12. けんとの報告</td><td>30分、記録上は月6回ほど</td><td><span class="badge b-long">長いが意味あり</span></td><td>時間は適正。設計された頻度と記録が合っていない</td></tr>
+    <tr><td>13. 振り返り</td><td>計画は毎回20〜90分、実測25〜86分</td><td><span class="badge b-cut">長い・削れる</span></td><td>固定費の顔をした変動費。締めの手続きが本体を圧迫している</td></tr>
+    <tr><td>14. 夜の設計</td><td>15分の日と90分の日が同じ名前</td><td><span class="badge b-cut">長い・削れる</span></td><td>実質は別の作業の同居。延長と作り直しが構造に入っている</td></tr>
+    <tr><td>15. 歯磨き</td><td>10分×17件</td><td><span class="badge b-shape">形がおかしい</span></td><td>単体は誤差。問題は寝る前に4つ積む構造の末端であること</td></tr>
+    <tr><td>16. 寝る前の休息</td><td>30分</td><td><span class="badge b-long">長いが意味あり</span></td><td>睡眠の衛生としては意味あり。次の「寝る前の準備」と役割が区別できない</td></tr>
+    <tr><td>17. 寝る前の準備</td><td>20分</td><td><span class="badge b-shape">形がおかしい</span></td><td>休息と分ける意味が実態にない。夜の超過の受け皿にも使われてきた</td></tr>
+    <tr><td>18. 夜の余裕枠</td><td>設計にあるが実在は全期間で1回</td><td><span class="badge b-shape">形がおかしい</span></td><td>幽霊の部品。ない状態でも回っているのに、設計の数字には入っている</td></tr>
+    <tr><td>19. 就寝・睡眠</td><td>設計8時間、実測は眠り約6.6時間</td><td><span class="badge b-shape">形がおかしい</span></td><td>「不可侵」と言いながら、夜の超過を全部受ける一番下流にいる</td></tr>
+    <tr><td>20. バイトの日</td><td>約5〜6時間＋前後の準備</td><td><span class="badge b-long">長いが意味あり</span></td><td>バイト自体は外の固定。バイト日専用の軽い型がなく、通常日＋バイトになっている</td></tr>
+    <tr><td>21. 週に1回の整備</td><td>1回3〜4時間に膨らむ回あり</td><td><span class="badge b-cut">長い・削れる</span></td><td>「時間を分析する時間」を含む、振り返り系の総量が週に数時間規模</td></tr>
+  </table>
+  <h3 style="margin:26px 0 12px; font-size:18px;">形がおかしい順（時間ではなく構造の問題）</h3>
+  <ol class="rank">
+    <li><b>寝る前の4段重ね</b>歯磨き・休息・準備・余裕枠を眠る前に積んで合計60〜80分。うち余裕枠は実在1回だけ、休息と準備は役割が区別できない。それだけ積んでも寝始めは02〜05時で、儀式が時刻を守る役に立っていない。</li>
+    <li><b>起床のタスク化</b>起きる行為が開始・終了を記録するタスクになり、本当に効いている遅延（+88〜112分）はその外側で起きている。</li>
+    <li><b>計画が台帳作りになっている</b>1日の計画に50分。中身は翌日22件分のタスク作成と検証で、作ったタスク群が翌日の管理費を生む自己増殖の構造。</li>
+    <li><b>作業の区切りの増殖</b>同じ仕事を1日5〜8枠に割り2重に記録し、計画の合計が実態の最大2.6倍に見える。</li>
+    <li><b>就寝の位置</b>不可侵のはずが、夜の全部の超過を受ける最下流。開始時刻のブレが全21種類で最大（約3時間）。</li>
+  </ol>
+  <p class="small">1日あたりの負担で一番大きいのは食事3回の合計（約90分）ですが、各30分は相場どおりで削る対象ではありません。削れる余地は「形と手続きと上限の効かせ方」にあり、合計で約90〜120分/日と見積もられます。ただし寝始めの固定が先にないと、空いた分は夜の超過に吸収されます（過去の実測がそうなっています）。</p>
+</section>
+
+<section>
+  <div class="sec-head"><span class="no">良くなっている所</span><h2>3週間で、起床は約4.7時間早くなった</h2></div>
+  <p>10月30日の前回分析の主因だった「起床時刻の後ろ倒し」は、ほぼ解消しています。起床の計画は10月下旬の平均15:14から、11月中旬には10:29まで前倒しされ、直接の作業も週ごとに増えています。今残っているのは、起床「時刻」ではなく、起きた後の「始まりの遅れ」と、夜側の連鎖です。</p>
+</section>
+
+<section>
+  <div class="sec-head"><span class="no">対策</span><h2>やる順序が決まっている3つ</h2></div>
+  <div class="steps">
+    <div class="step"><div class="when">まず最初に</div><h3>夜を、時刻で切る</h3>
+      <p>寝る前の準備を始める時刻を先に固定し、振り返りと夜の設計は中身ではなく時刻で終える。延長は本人が明示した時だけにする。新しく作る仕組みではなく、元々ある区切り方に戻すだけです。夜が押す限り、朝の改善は連鎖で相殺されるため、これが全部の前提になります。</p>
+      <span class="gain">回復：1日の窓が約30分広がる</span></div>
+    <div class="step"><div class="when">次に</div><h3>計画を、前の夜に寄せ切る</h3>
+      <p>翌日の計画は前の夜に終え、朝は確認5分だけにする。起床の時刻は理想ではなく「今夜の寝る予定＋8時間」で置く。計画にかかる約50分そのものは夜へ移るだけで消えませんが、朝の遅れと間延びが消えます。11月20日・21日分ですでに始まっている変化の完成形です。</p>
+      <span class="gain">回復：朝の無駄 約35分/日</span></div>
+    <div class="step"><div class="when">並行して1週間だけ</div><h3>測る場所を2点に絞る</h3>
+      <p>「計画の終わり → 最初の作業」と「一食目の区間」だけ、開始と終了を記録する。残っている一番大きな謎（隙間 約120分/日と、一食目の約2時間）が何なのかを切り分けるためです。これがないと、次の設計判断は推測のままになります。</p>
+      <span class="gain">回復：0分（代わりに、残りの原因の正体が分かる）</span></div>
+  </div>
+  <div class="ba">
+    <div class="box"><div class="n" style="color:var(--sub);">6.9時間</div><div class="small">今の直接作業（1日平均）</div></div>
+    <div class="arrow">→</div>
+    <div class="box"><div class="n" style="color:var(--teal);">約8.3時間</div><div class="small">3つを実行した後の見込み（控えめに見て約8.0時間）</div></div>
+  </div>
+  <p class="small">設計上の天井（約8.5時間）の内側に収まる計算です。天井そのものを上げるには、固定費の設計変更が要ります。夜の設計を「ランがある夜だけ置く」に変える案と、作業の記録単位をテーマに戻す案は、仕組みの変更に触れるため、土曜に判断する候補として分けました。</p>
+  <div class="dont"><h3>やらない方がいい対策</h3><ul>
+    <li>睡眠を削る — 翌朝の遅れと睡眠不足で、削った分が全額返ってくる実測がある</li>
+    <li>計画をやめる — 計画の実測49〜52分は膨らんでいない健全な支出で、問題は置き場所の方</li>
+    <li>振り返りを大きく短くする — 中身の未実施が増えて、別の場所で請求される</li>
+    <li>並行のレーンを増やして合計時間を稼ぐ — 壁時計は増えず、錯覚だけが強くなる</li>
+    <li>隙間の120分を、測らずに予定で埋める — 記録のない作業の受け皿を潰してしまう</li>
+    <li>終了の記録を自動化する — 本人の確認なしに書かない、という確定ルールとぶつかる</li>
+  </ul></div>
+</section>
+
+<section>
+  <div class="sec-head"><span class="no">決めること</span><h2>判断が要るのは、この4つ</h2></div>
+  <div class="decs">
+    <div class="dec"><h3>1. 夜を時刻で切る運用に戻すか</h3><div class="two">
+      <div class="cell yes"><b>決めると</b>寝始めが定刻に寄り、翌朝の遅れが減る。全部の対策の前提が揃う。</div>
+      <div class="cell no"><b>決めないと</b>朝側で取り戻した時間も、夜の超過に吸収され続ける。</div>
+    </div></div>
+    <div class="dec"><h3>2. 計画の前夜化を、正式な型にするか</h3><div class="two">
+      <div class="cell yes"><b>決めると</b>朝は確認5分で作業に入れる。起床時刻も「今夜の就寝＋8時間」で現実に合う。</div>
+      <div class="cell no"><b>決めないと</b>朝の計画が残る日は、開始の遅れと間延びがそのまま残る。</div>
+    </div></div>
+    <div class="dec"><h3>3. 1週間だけ、2点の記録を増やすか</h3><div class="two">
+      <div class="cell yes"><b>決めると</b>隙間120分と一食目の2時間の正体が分かり、次の設計が実測で決められる。</div>
+      <div class="cell no"><b>決めないと</b>残りの原因は推測のままで、対策の当たり外れが判定できない。</div>
+    </div></div>
+    <div class="dec"><h3>4. 仕組みに触れる変更（夜の設計の条件化、記録単位の変更、寝る前の統合）は土曜にまとめて判断するか</h3><div class="two">
+      <div class="cell yes"><b>決めると</b>固定費そのものが下がり、天井の8.5時間を超える余地が生まれる（ルーティーン側の余地は合計 約90〜120分/日）。</div>
+      <div class="cell no"><b>決めないと</b>改善は天井の内側（約8.3時間まで）で頭打ちになる。</div>
+    </div></div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><span class="no">正直な限界</span><h2>このデータでは言えないこと</h2></div>
+  <div class="honest">
+    <p style="margin-bottom:8px;">・ <b>一食目の区間の約2時間と、日中の隙間 約120分の中身</b>は、記録がないため断定できません。仮説（スマホ等の記録のない時間など）は仮説のまま置いてあります。</p>
+    <p style="margin-bottom:8px;">・ <b>事業の作業（U01など）自体が膨らんでいるか</b>は、開始・終了の記録がほぼなく測れていません。分かっているのは「価格検討が長引いて振り返りに入れなかった」という1件の記録だけです。</p>
+    <p style="margin-bottom:0;">・ 完了のタップはまとめて押されることが多く、実際の終了時刻ではありません。開始・終了の記録がある項目（全体の約半分）だけが実測で、それ以外は計画値と区間の推定です。</p>
+  </div>
+</section>
+
+<footer>
+  材料：Todoist「スケジュール」の完了474件（2026-10-21〜11-20）、主要タスク86件の開始・終了コメント、Apple Healthの睡眠記録。分析は7つの角度（会計と測定／朝の連鎖／構造と固定費／膨張と記録の質／日常の全数点検／原因の分類／対策の設計）から行い、統合しました。詳細な集計と根拠は作業フォルダ time-analysis-20261121 にあります。
+</footer>
+
+</div>
+</body>
+</html>

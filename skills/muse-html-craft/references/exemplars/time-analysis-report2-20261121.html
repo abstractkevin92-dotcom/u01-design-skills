@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>課題30個と解決策31個 — 時間分析・解像度アップ版</title>
+<style>
+  :root{
+    --bg:#EDF0F4; --ink:#152238; --sub:#5A6B82; --card:#FFFFFF; --line:#D8DEE7;
+    --navy:#1B4B8F; --navy-bg:#E4ECF8;
+    --coral:#D9500B; --coral-bg:#FBEAE2;
+    --green:#178A68; --green-bg:#E0F3EC;
+    --violet:#6D4FB0; --violet-bg:#ECE6F8;
+    --amber:#A86E00; --amber-bg:#F8EFD4;
+    --slate:#43536A;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{background:var(--bg); color:var(--ink); font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif; line-height:1.72; font-size:15.5px;}
+  .wrap{max-width:920px; margin:0 auto; padding:0 18px 70px;}
+  /* header band */
+  .band{background:linear-gradient(120deg,#122A4A 0%,#1B4B8F 70%,#2A6BB5 100%); color:#EDF3FB; border-radius:0 0 22px 22px; padding:38px 34px 30px; margin:0 -18px 30px;}
+  .band .kicker{font-size:12.5px; letter-spacing:.2em; color:#A9C4E4; margin-bottom:10px;}
+  .band h1{font-size:27px; line-height:1.5; margin-bottom:12px;}
+  .band p{color:#C9D9EE; max-width:660px; font-size:15px;}
+  .band .nums{display:flex; gap:12px; margin-top:24px; flex-wrap:wrap;}
+  .band .n{background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.22); border-radius:12px; padding:12px 18px; min-width:150px;}
+  .band .n .v{font-size:27px; font-weight:800; line-height:1.2;}
+  .band .n .l{font-size:12.5px; color:#B9CFEC;}
+  section{margin-bottom:46px;}
+  .sec-head{display:flex; align-items:center; gap:12px; margin-bottom:16px;}
+  .sec-head .tag{font-size:12px; font-weight:800; letter-spacing:.12em; color:#fff; background:var(--navy); border-radius:6px; padding:4px 10px;}
+  .sec-head .tag.coral{background:var(--coral);} .sec-head .tag.green{background:var(--green);} .sec-head .tag.violet{background:var(--violet);}
+  .sec-head h2{font-size:21px;}
+  .lead{font-size:16.5px; margin-bottom:14px;}
+  p{margin-bottom:11px;} .small{font-size:13px; color:var(--sub);}
+  /* resolution cards */
+  .res{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+  .res .rc{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px;}
+  .res .rc.wide{grid-column:1 / -1;}
+  .rc .t{font-size:15.5px; font-weight:700; margin-bottom:8px;}
+  .rc .flow{display:flex; gap:10px; align-items:stretch; flex-wrap:wrap;}
+  .rc .before{flex:1; min-width:180px; background:#F1F3F6; border-radius:10px; padding:10px 12px; font-size:14px; color:var(--sub);}
+  .rc .after{flex:1.4; min-width:200px; background:var(--navy-bg); border-radius:10px; padding:10px 12px; font-size:14.5px;}
+  .rc .before b,.rc .after b{display:block; font-size:11.5px; letter-spacing:.1em; margin-bottom:3px;}
+  .rc .before b{color:#93A1B5;} .rc .after b{color:var(--navy);}
+  .rc .arrow{align-self:center; font-weight:800; color:var(--navy); font-size:18px;}
+  /* ops bars */
+  .ops{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px;}
+  .oprow{display:flex; align-items:center; gap:12px; margin-bottom:10px; font-size:14.5px;}
+  .oprow .nm{width:170px; flex-shrink:0; font-weight:600;}
+  .oprow .track{flex:1; background:#EEF1F5; border-radius:7px; height:22px; overflow:hidden;}
+  .oprow .fill{height:100%; border-radius:7px; background:var(--violet);}
+  .oprow .fill.top{background:var(--navy);}
+  .oprow .min{width:86px; flex-shrink:0; text-align:right; font-weight:700;}
+  .chain{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:16px 0 6px;}
+  .chain .pill{background:var(--violet-bg); color:var(--violet); font-weight:700; font-size:13.5px; border-radius:999px; padding:6px 14px;}
+  .chain .arr{color:var(--violet); font-weight:800;}
+  .meter{background:var(--violet-bg); border-radius:12px; padding:14px 18px; font-size:15px; margin-top:14px;}
+  .meter b{color:var(--violet); font-size:19px;}
+  /* problem groups */
+  .pgroups{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+  .pg{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px;}
+  .pg.wide{grid-column:1 / -1;}
+  .pg h3{font-size:16px; margin-bottom:4px; display:flex; justify-content:space-between; align-items:baseline;}
+  .pg h3 .c{font-size:12.5px; background:var(--ink); color:#fff; border-radius:999px; padding:2px 10px;}
+  .pg .sub{font-size:13px; color:var(--sub); margin-bottom:8px;}
+  .pi{display:flex; gap:8px; padding:7px 0; border-top:1px dashed var(--line); font-size:14.5px; align-items:baseline;}
+  .pi .nm{font-weight:600;}
+  .pi .ds{color:var(--sub); font-size:13.5px;}
+  .sev{flex-shrink:0; font-size:11.5px; font-weight:800; border-radius:5px; padding:1px 8px; margin-left:auto; white-space:nowrap;}
+  .sev.big{background:var(--coral-bg); color:var(--coral);}
+  .sev.mid{background:var(--amber-bg); color:var(--amber);}
+  .sev.sml{background:#EEF1F5; color:var(--sub);}
+  .sev.unk{background:var(--navy-bg); color:var(--navy);}
+  .newflag{font-size:11px; font-weight:800; color:#fff; background:var(--coral); border-radius:4px; padding:1px 6px; margin-left:6px; vertical-align:2px;}
+  /* solution groups */
+  .sgroups{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+  .sg{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px;}
+  .sg h3{font-size:16px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:baseline;}
+  .sg h3 .c{font-size:12.5px; background:var(--green); color:#fff; border-radius:999px; padding:2px 10px;}
+  .sg.sat h3 .c{background:var(--amber);} .sg.cut h3 .c{background:var(--coral);}
+  .si{padding:6px 0; border-top:1px dashed var(--line); font-size:14.5px; display:flex; gap:8px; align-items:baseline;}
+  .si:first-of-type{border-top:none;}
+  .si .ef{margin-left:auto; flex-shrink:0; font-size:12.5px; font-weight:700; color:var(--green); background:var(--green-bg); border-radius:999px; padding:2px 10px; white-space:nowrap;}
+  .si .ef.zero{color:var(--sub); background:#EEF1F5;}
+  .si .ef.sat{color:var(--amber); background:var(--amber-bg);}
+  /* timeline */
+  .tl{position:relative; margin:6px 0 0 8px; padding-left:26px; border-left:3px solid var(--green);}
+  .tl .ti{position:relative; padding:0 0 16px;}
+  .tl .ti::before{content:""; position:absolute; left:-35px; top:5px; width:15px; height:15px; border-radius:50%; background:var(--green); border:3px solid #fff; box-shadow:0 0 0 1px var(--line);}
+  .tl .ti b{font-size:15.5px;}
+  .tl .ti .d{font-size:14px; color:var(--sub);}
+  .tl .ti .role{display:inline-block; font-size:12px; font-weight:700; color:var(--green); background:var(--green-bg); border-radius:999px; padding:1px 9px; margin-left:8px;}
+  /* staircase */
+  .stairs{display:flex; align-items:flex-end; gap:14px; margin:18px 0 8px; flex-wrap:wrap;}
+  .stair{flex:1; min-width:170px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; text-align:center;}
+  .stair .h{font-size:30px; font-weight:800;}
+  .stair.s1{border-bottom:6px solid var(--slate);} .stair.s2{border-bottom:6px solid var(--navy);} .stair.s3{border-bottom:6px solid var(--green);}
+  .stair .cap{font-size:13px; color:var(--sub); margin-top:4px; line-height:1.55;}
+  /* decisions */
+  .decs{display:grid; gap:12px;}
+  .dec{background:var(--card); border:1px solid var(--line); border-left:6px solid var(--amber); border-radius:12px; padding:16px 18px;}
+  .dec h3{font-size:16px; margin-bottom:5px;}
+  .dec p{font-size:14.5px; margin:0;}
+  footer{border-top:1px solid var(--line); padding-top:14px; font-size:12.5px; color:var(--sub);}
+  @media (max-width:680px){
+    .res,.pgroups,.sgroups{grid-template-columns:1fr;}
+    .band{padding:30px 20px 24px;} .band h1{font-size:22px;}
+    .oprow .nm{width:118px; font-size:13.5px;} .oprow .min{width:70px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="band">
+  <div class="kicker">時間分析 第3弾 ・ 解像度アップ版（2026-11-21）</div>
+  <h1>課題は7種類・30個。解決策は31個。<br>重さの中心は「運用1件ごとの手続きの厚さ」だった</h1>
+  <p>前回の21個の課題をさらに割って数え直し、運用（仕事のための仕事）を全件棚卸しし、課題1つずつに解決策を付けました。新たに見えた一番大きなことは、隙間は日中ではなく朝と夜の両端に固まっていたこと、そして遅く始めた日は作業量が減るのではなく、夜に伸ばして取り返して就寝に請求が回っていたことです。</p>
+  <div class="nums">
+    <div class="n"><div class="v">7種類・30個</div><div class="l">課題（前回21個から、割って+9個）</div></div>
+    <div class="n"><div class="v">約180分/日</div><div class="l">定常の運用（9種類、上位3種で75%）</div></div>
+    <div class="n"><div class="v">31個</div><div class="l">解決策（今夜からできるもの17個）</div></div>
+    <div class="n"><div class="v">約9.0時間</div><div class="l">全部やった後の直接作業の見込み</div></div>
+  </div>
+</div>
+
+<section>
+  <div class="sec-head"><span class="tag">解像度</span><h2>前回は塊だったものが、ここまで割れた</h2></div>
+  <div class="res">
+    <div class="rc"><div class="t">隙間 約120分/日</div><div class="flow">
+      <div class="before"><b>前回</b>日中のどこかに散らばっている、細かい無駄の積み重ねに見えた</div><div class="arrow">→</div>
+      <div class="after"><b>今回</b>朝と夜の両端に集中。計画の後 約46分、夜の作業の後 約26分、朝のつなぎ目 約21分。<b>日中は約13分しかない</b>。しかも過半は60分以上の大きな穴で、悪い日は前夜の就寝の遅さと例外なく重なる</div>
+    </div></div>
+    <div class="rc"><div class="t">起床の遅れ +88〜112分</div><div class="flow">
+      <div class="before"><b>前回</b>起きるのが遅い。起きた後にスマホ等を見ている可能性（仮説）</div><div class="arrow">→</div>
+      <div class="after"><b>今回</b>ほぼ全部「寝始める時刻の遅れ」が原因（中央値+36分、悪い日+92〜119分）。ベッドにいる長さは設計どおりで、起きてからの滞留は実測7〜10分だけ。仮説は格下げ</div>
+    </div></div>
+    <div class="rc"><div class="t">実睡眠が設計より約1.4時間短い</div><div class="flow">
+      <div class="before"><b>前回</b>寝る時間が足りないのか、質が悪いのかは不明</div><div class="arrow">→</div>
+      <div class="after"><b>今回</b>ベッドにいる時間は中央値でほぼ設計どおり（約8時間）。主因は<b>ベッドの中で目覚めている時間 約80分</b>だった</div>
+    </div></div>
+    <div class="rc"><div class="t">作業の開始が遅い日</div><div class="flow">
+      <div class="before"><b>前回</b>開始が遅い分、その日の作業が減っているはず</div><div class="arrow">→</div>
+      <div class="after"><b>今回</b>作業量は減っていなかった。遅く始めた日は深夜1時半頃まで伸ばして取り返し、<b>被害は作業量ではなく就寝時刻（＝翌日）に出る</b>。だから効く対策は「早く始める」ではなく「夜の後ろ端を固定する」</div>
+    </div></div>
+    <div class="rc wide"><div class="t">「決める」回数と、計画の文字量</div><div class="flow">
+      <div class="before"><b>前回</b>計画が仕様書のようになっている、という質的な指摘まで</div><div class="arrow">→</div>
+      <div class="after"><b>今回</b>翌日分のタスクの説明文は<b>約7,700字/日</b>（4,700〜12,900字）。タスクの仕様決め約20件＋振り返りでの採否3〜5件＋夜の設計判断＋発想の行き先判定で、<b>1日の判断・仕様決定は概ね30〜40回</b>。タスクの件数自体も1ヶ月で10.7件/日→21.3件/日と倍増していた</div>
+    </div></div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><span class="tag violet">運用の棚卸し</span><h2>「仕事のための仕事」は14種類・定常分は約180分/日</h2></div>
+  <p class="lead">運用にあたるタスクは全部で14種類ありました。そのうち毎日・毎週まわる定常分は9種類で約180分/日。重さは種類の多さではなく、<b>毎日型の3種（計画・振り返り・夜の設計準備）の単価</b>にあります。この3種で定常分の75%です。</p>
+  <div class="ops">
+    <div class="oprow"><div class="nm">スケジュール計画</div><div class="track"><div class="fill top" style="width:100%;"></div></div><div class="min">約46分/日</div></div>
+    <div class="oprow"><div class="nm">振り返り</div><div class="track"><div class="fill top" style="width:98%;"></div></div><div class="min">約45分/日</div></div>
+    <div class="oprow"><div class="nm">夜の設計の準備</div><div class="track"><div class="fill top" style="width:93%;"></div></div><div class="min">約43分/日</div></div>
+    <div class="oprow"><div class="nm">週次Obsidian整備</div><div class="track"><div class="fill" style="width:37%;"></div></div><div class="min">約17分/日</div></div>
+    <div class="oprow"><div class="nm">夜間ランの検収</div><div class="track"><div class="fill" style="width:20%;"></div></div><div class="min">約9分/日</div></div>
+    <div class="oprow"><div class="nm">発想の整理</div><div class="track"><div class="fill" style="width:17%;"></div></div><div class="min">約8分/日</div></div>
+    <div class="oprow"><div class="nm">その他（報告・週次時間分析など）</div><div class="track"><div class="fill" style="width:22%;"></div></div><div class="min">約10分/日</div></div>
+    <p class="small" style="margin-top:10px;">機能で分けると、計画・振り返り・夜の準備・検収・発想の整理・報告は「意思決定に効く／翌日への投資」で、存在自体は削る対象ではありませんでした。重いのは各運用の内側に分散している手続き部分（計画の反映と検証、振り返りの締めの検査、タスク1件ごとの開始・終了・完了の処理）です。</p>
+  </div>
+  <p style="margin-top:16px;">運用同士は連鎖しています。一番重い連鎖はこれです。</p>
+  <div class="chain">
+    <span class="pill">計画で仕様を細かく書く</span><span class="arr">→</span>
+    <span class="pill">タスクが細かく増える（17.5件/日）</span><span class="arr">→</span>
+    <span class="pill">1件ごとの手続きが増える</span><span class="arr">→</span>
+    <span class="pill">振り返りの集計が太る</span><span class="arr">→</span>
+    <span class="pill">時間を分析する時間（週次時間分析）が生まれる</span>
+  </div>
+  <p class="small">つまり、計画の丁寧さが下流の全部の運用の単価を決めています。次点の連鎖は「夜の準備→翌日の検収→作り直し」と、「細かい枠→終わらない→延長の制度化」です。</p>
+  <div class="meter">今後使える物差し：<b>直接作業1時間あたり、運用 約26分</b>。20分を切れば軽い側、30分を超えたら太っている。対策後の目標は16〜19分（運用 約110〜130分/日）。</div>
+</section>
+
+<section>
+  <div class="sec-head"><span class="tag coral">課題の一覧</span><h2>課題 7種類・30個（深刻度つき）</h2></div>
+  <p class="small" style="margin-bottom:14px;">深刻度は「失う時間 × 頻度」。「新規」は今回の角度で初めて見つかったもの、「分割」は前回の塊を割って出てきたものです。</p>
+  <div class="pgroups">
+    <div class="pg"><h3>固定費の構造 <span class="c">5個</span></h3><div class="sub">仕事を始める前に確定する支出</div>
+      <div class="pi"><span class="nm">生活の固定費そのもの</span><span class="ds">約193分/日。天井を決める</span><span class="sev big">大</span></div>
+      <div class="pi"><span class="nm">仕事のための仕事の固定</span><span class="ds">計画+振り返り+夜の準備 約134分/日</span><span class="sev big">大</span></div>
+      <div class="pi"><span class="nm">風呂60分の不均一</span><span class="ds">入る日と入らない日で1時間揺れる</span><span class="sev mid">中</span></div>
+      <div class="pi"><span class="nm">週次系の総量</span><span class="ds">週80〜220分と変動</span><span class="sev mid">中</span></div>
+      <div class="pi"><span class="nm">週次系の単日集中</span><span class="ds">220分を単日の日中に置くと朝〜昼が潰れる</span><span class="sev mid">中</span><span class="newflag">分割</span></div>
+    </div>
+    <div class="pg"><h3>始まりの遅れ <span class="c">6個</span></h3><div class="sub">朝と、区切りのつなぎ目</div>
+      <div class="pi"><span class="nm">寝始めの遅れによる起床の遅延</span><span class="ds">中央値+36分、悪い日+92〜119分</span><span class="sev big">大</span><span class="newflag">分割</span></div>
+      <div class="pi"><span class="nm">起きてからの滞留</span><span class="ds">実測7〜10分。小さいと判明</span><span class="sev sml">小</span><span class="newflag">分割</span></div>
+      <div class="pi"><span class="nm">一食目区間の間延び</span><span class="ds">悪い日 約2時間、中身は未記録</span><span class="sev mid">中</span></div>
+      <div class="pi"><span class="nm">朝のつなぎ目の小刻みな接続</span><span class="ds">21分/日、1件平均11分</span><span class="sev mid">中</span><span class="newflag">分割</span></div>
+      <div class="pi"><span class="nm">計画の後の大きな穴</span><span class="ds">悪い日65〜130分、前夜の遅さと重なる</span><span class="sev big">大</span><span class="newflag">分割</span></div>
+      <div class="pi"><span class="nm">夜の作業の後の、寝る前の散らかり</span><span class="ds">26分/日</span><span class="sev mid">中</span><span class="newflag">分割</span></div>
+    </div>
+    <div class="pg"><h3>作業の膨らみ <span class="c">6個</span></h3><div class="sub">夜に集中する超過</div>
+      <div class="pi"><span class="nm">振り返りの固定工程の重さ</span><span class="ds">申し送り+振り返り+採否+照合が毎回フルセット</span><span class="sev mid">中</span><span class="newflag">分割</span></div>
+      <div class="pi"><span class="nm">振り返りの終了手続きの往復</span><span class="ds">撤回・再開が23件中8件、発生時+30〜50分</span><span class="sev mid">中</span><span class="newflag">分割</span></div>
+      <div class="pi"><span class="nm">夜の設計の仕様の重さ</span><span class="ds">仕様書型の設計が所要を決めている</span><span class="sev mid">中</span><span class="newflag">分割</span></div>
+      <div class="pi"><span class="nm">不採用・作り直しの手戻り</span><span class="ds">低頻度だが1件で数時間の全損（11/19型）</span><span class="sev mid">中</span><span class="newflag">分割</span></div>
+      <div class="pi"><span class="nm">延長の制度化</span><span class="ds">+50〜60分が運用の内側にある</span><span class="sev mid">中</span><span class="newflag">分割</span></div>
+      <div class="pi"><span class="nm">夕方の長引きの波及</span><span class="ds">U01の枠自体の実測がなく量は不明</span><span class="sev unk">測れない</span></div>
+    </div>
+    <div class="pg"><h3>夜から朝への循環 <span class="c">3個</span></h3><div class="sub">被害が翌日に転嫁される構造</div>
+      <div class="pi"><span class="nm">夜の超過→寝始めの遅れ→翌朝の遅延の連鎖</span><span class="ds">寝始め02〜05時</span><span class="sev big">大</span></div>
+      <div class="pi"><span class="nm">実睡眠の不足＝ベッド内覚醒 約80分</span><span class="ds">在床は設計どおり、眠りだけ目減り</span><span class="sev mid">中</span><span class="newflag">特定</span></div>
+      <div class="pi"><span class="nm">取り返し型の吸収</span><span class="ds">遅く始めても夜に伸ばし、就寝へ転嫁</span><span class="sev big">大</span><span class="newflag">新規</span></div>
+    </div>
+    <div class="pg"><h3>生活の置き方 <span class="c">3個</span></h3><div class="sub">時間ではなく形の問題</div>
+      <div class="pi"><span class="nm">寝る前の名前のない時間</span><span class="ds">夜の準備の後〜寝始めに1.5〜3時間</span><span class="sev big">大</span></div>
+      <div class="pi"><span class="nm">睡眠前の4段重ね</span><span class="ds">60〜80分/日、実在しない部品を含む</span><span class="sev mid">中</span></div>
+      <div class="pi"><span class="nm">起床のタスク化</span><span class="ds">本当の遅延は枠の外で起きている</span><span class="sev sml">小〜中</span></div>
+    </div>
+    <div class="pg"><h3>見え方と判断の負荷 <span class="c">5個</span></h3><div class="sub">実感を歪めるものと、決める回数</div>
+      <div class="pi"><span class="nm">並行の二重数え</span><span class="ds">計画合計が実態の最大2.6倍に見える</span><span class="sev mid">中</span></div>
+      <div class="pi"><span class="nm">分類できない時間</span><span class="ds">114〜258分/日、その分だけ作業が短く出る</span><span class="sev mid">中</span></div>
+      <div class="pi"><span class="nm">断片化</span><span class="ds">タスク件数が1ヶ月で倍増（10.7→21.3件/日）</span><span class="sev mid">中</span></div>
+      <div class="pi"><span class="nm">計画の仕様書化</span><span class="ds">説明文 約7,700字/日</span><span class="sev mid">中</span><span class="newflag">定量化</span></div>
+      <div class="pi"><span class="nm">判断・仕様決定の総量</span><span class="ds">1日 約30〜40回（推定）</span><span class="sev mid">中</span><span class="newflag">新規</span></div>
+    </div>
+    <div class="pg wide"><h3>外の要因 <span class="c">2個</span></h3><div class="sub">頻度は低いが波及が大きい</div>
+      <div class="pi"><span class="nm">バイトの日と翌日への波及</span><span class="ds">帰宅が深夜2時過ぎ→翌朝の遅延と間延び</span><span class="sev big">大（発生日）</span></div>
+      <div class="pi"><span class="nm">報告・連絡</span><span class="ds">30分/回、週に数回以下</span><span class="sev sml">小</span></div>
+    </div>
+  </div>
+  <p class="small" style="margin-top:12px;">なお作業の中身は、11月中旬以降はU01が95〜98%を占めていました。「作業が短い」は中身の分散や配分の問題ではないことが、中身の側からも確認できています。</p>
+</section>
+
+<section>
+  <div class="sec-head"><span class="tag green">解決策</span><h2>解決策 31個 — 性質で4つに分けた</h2></div>
+  <p class="lead">課題21個（第2弾時点の分類）すべてに対応する解決策を作りました。確定ルールとぶつかる案は4個だけで、残り27個は今の運用の内側か、その場の判断で始められます。効果の数字は「前回の試算と重なる分」を分けて数えています。</p>
+  <div class="sgroups">
+    <div class="sg"><h3>今夜からできる工夫 <span class="c">17個</span></h3>
+      <div class="si">夜の作業を、時刻で切る（再開点だけ残して閉じる）<span class="ef">共通分に含む</span></div>
+      <div class="si">寝る前の準備の「開始時刻」を守る対象にする<span class="ef">共通分に含む</span></div>
+      <div class="si">計画の完全な前夜化（朝は確認5分だけ）<span class="ef">共通分に含む</span></div>
+      <div class="si">起床時刻を「今夜の寝る予定＋8時間」で置く<span class="ef">共通分に含む</span></div>
+      <div class="si">振り返りの計画時間を45分で固定する<span class="ef zero">下ごしらえ</span></div>
+      <div class="si">延長は週2回まで、と上限を置く<span class="ef zero">圧力装置</span></div>
+      <div class="si">寝る前の名前のない時間に「自由時間」と名前を付けて枠を置く<span class="ef zero">見える化</span></div>
+      <div class="si">一食目の区間だけ記録する（2週間）<span class="ef zero">測定</span></div>
+      <div class="si">隙間が集中する2か所だけ記録する（1週間）<span class="ef zero">測定</span></div>
+      <div class="si">U01の主な枠だけ記録する（週2〜3回）<span class="ef zero">測定</span></div>
+      <div class="si">風呂の実時間を1週間だけ測る<span class="ef zero">測定</span></div>
+      <div class="si">作業の区切りを、食事や運動の前後に寄せる<span class="ef zero">置き方</span></div>
+      <div class="si">翌朝の最初の一手を、前の夜に作っておく<span class="ef zero">着手の準備</span></div>
+      <div class="si">ランニングの置き場所を固定する<span class="ef zero">配置</span></div>
+      <div class="si">1日の物差しを「壁時計＋分類できない時間」に統一する<span class="ef zero">実感の一致</span></div>
+      <div class="si">バイトの日は専用の軽い型で計画する<span class="ef">+約3分/日</span></div>
+      <div class="si">例外の日は、先に「例外日」と置く<span class="ef zero">崩壊の防止</span></div>
+    </div>
+    <div class="sg"><h3>雛形と道具の整備 <span class="c">6個</span></h3>
+      <div class="si">タスクの雛形を固定し、仕様は「その日違う所だけ」書く<span class="ef">+約15分/日</span></div>
+      <div class="si">仕様の必須項目を「目標」と「必須」の2つに絞る<span class="ef">上の内数</span></div>
+      <div class="si">計画を作る時のプランナーとの往復を1往復に固定する<span class="ef">上の内数</span></div>
+      <div class="si">夜の設計の出力書式を5項目に固定する<span class="ef">+約5分/日</span></div>
+      <div class="si">振り返りの締め手続きを分ける（必須5項目は毎日、残りは週次へ）<span class="ef">+約5分/日</span></div>
+      <div class="si">夕方の最後の枠に「何時で切るか」を先に書く<span class="ef zero">波及の防止</span></div>
+      <p class="small" style="margin-top:10px;">1回作れば毎日の単価が下がる層です。計画の雛形づくりに他が相乗りする形にできます。</p>
+    </div>
+    <div class="sg sat"><h3>設計の変更（土曜に判断） <span class="c">4個</span></h3>
+      <div class="si">夜の設計の準備は「ランがある夜だけ」置き、ない夜は15分版にする<span class="ef sat">共通分に含む</span></div>
+      <div class="si">作業の記録単位を、枠ごとではなくテーマに戻す<span class="ef sat">共通分に含む</span></div>
+      <div class="si">寝る前の4つを1つ（30〜40分）に統合する<span class="ef sat">+約15分/日</span></div>
+      <div class="si">起床の測り方を「所要」から「開始の遅れ」に変える<span class="ef sat zero">測り方</span></div>
+      <p class="small" style="margin-top:10px;">効果はありますが仕組みの変更にあたります。平日に集めた実測を持って、土曜に判断する並びです。寝る前の統合は本人の明示判断が要ります。</p>
+    </div>
+    <div class="sg cut"><h3>やめる・減らす判断 <span class="c">4個</span></h3>
+      <div class="si">週次系を1つの枠に束ね、上限を週90分にする<span class="ef">+約8分/日</span></div>
+      <div class="si">発想の整理に上限を付ける（1回30分・10件まで）<span class="ef">+約3分/日</span></div>
+      <div class="si">風呂を40分にし、入る曜日を先に決める（実測が前提）<span class="ef">+約7分/日</span></div>
+      <div class="si">散歩とランニングが重なる日は、どちらか1つにする<span class="ef">+約5分/日</span></div>
+      <p class="small" style="margin-top:10px;">全部「上限を先に決める」形で、費目そのものを廃止する案は1つも入れていません。食事・睡眠・運動の本体と、計画・振り返り・夜の実行の廃止は対象外です（やらない方がいい対策として前回確認済み）。</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><span class="tag green">順序</span><h2>最初の1週間でやる束は、この7つ</h2></div>
+  <p>依存関係があります。寝る前の開始時刻の固定が先でないと、夜を時刻で切る上限が決まりません。前夜化は夜の終わりの固定とセットでないと、寄せた分だけ就寝を押して全額返ってきます。測定が先で、設計の判断は実測を持ってからです。</p>
+  <div class="tl">
+    <div class="ti"><b>寝る前の準備の開始時刻を固定する</b><span class="role">土台</span><div class="d">夜の終わりを先に決める。全部の対策の前提</div></div>
+    <div class="ti"><b>夜の作業を時刻で切る</b><span class="role">超過を止める</span><div class="d">振り返りと夜の準備は、終了時刻が来たら再開点を残して閉じる</div></div>
+    <div class="ti"><b>計画の完全な前夜化＋起床時刻の置き方</b><span class="role">朝の回復</span><div class="d">本人が始めて良かった形を、完成形にする</div></div>
+    <div class="ti"><b>一食目の区間の記録を始める</b><span class="role">測定</span><div class="d">最大の不明の1つ（悪い日 約2時間）を切り分ける</div></div>
+    <div class="ti"><b>隙間の2か所の記録を始める</b><span class="role">測定</span><div class="d">計画の後と、午後の最初の枠だけ。もう1つの不明に手が届く</div></div>
+    <div class="ti"><b>計画の雛形を作る</b><span class="role">道具</span><div class="d">週の後半に1回。以後の運用が全部相乗りする</div></div>
+    <div class="ti"><b>物差しを統一する</b><span class="role">測る準備</span><div class="d">効果を測る物差しを先に揃える（週の終わりの振り返りから）</div></div>
+  </div>
+  <p style="margin-top:8px;">この束の効果の中心は、夜の固定と前夜化で <b>+65分/日</b>。測定の3点は時間を生みませんが、2週目以降の判断材料を作ります。2週目は夜の運用の雛形化と日中の置き方、最初の土曜に「夜の準備の条件化」と「記録単位」の判断、実測が揃った後の土曜に「寝る前の統合」と「風呂」の判断、という並びです。</p>
+</section>
+
+<section>
+  <div class="sec-head"><span class="tag">効果</span><h2>全部やると、直接作業は約9.0時間まで</h2></div>
+  <div class="stairs">
+    <div class="stair s1"><div class="h">6.9時間</div><div class="cap">現在（壁時計の実測平均）</div></div>
+    <div class="stair s2"><div class="h">約8.3時間</div><div class="cap">前回の対策まで（夜の固定・前夜化・条件化・枠の統合で +85分）</div></div>
+    <div class="stair s3"><div class="h">約9.0時間</div><div class="cap">今回の追加分まで（雛形化と上限設定で、割り引いた現実値 +約45分）</div></div>
+  </div>
+  <p class="small">追加分まで入れると固定費そのものが下がるため、天井も約8.5時間から約9.2時間へ上がり、9.0時間はその内側に収まる計算です。追加分の根拠は前回分より一段弱い（推定や実測待ちを含む）ため、現実値として割り引いてあります。測定で未確定の候補（隙間の内訳、一食目区間、U01の枠の膨らみ）は合計に入れていません。睡眠の不足分は、どの段階でも作業時間に変換していません。</p>
+</section>
+
+<section>
+  <div class="sec-head"><span class="tag coral">決めること</span><h2>判断の置き場は、3つに分かれる</h2></div>
+  <div class="decs">
+    <div class="dec"><h3>今夜から始めるか：最初の1週間の束（7つ）</h3><p>仕組みの変更は含みません。始めると、夜の終わりが固定され、朝は前夜化の完成形になり、2つの不明の測定が走り始めます。始めない場合、現状の6.9時間と夜→朝の連鎖がそのまま続きます。</p></div>
+    <div class="dec"><h3>最初の土曜に判断するもの：夜の準備の条件化／記録単位をテーマに戻す／起床の測り方</h3><p>1週間分の実測（寝る前の開始時刻の差、隙間と一食目の分布）を持って判断する並びです。決めると共通分の残り（+20分/日相当）が効き始めます。</p></div>
+    <div class="dec"><h3>実測が揃った後の土曜に判断するもの：寝る前の4つの統合／風呂の40分化</h3><p>どちらも本人の確定した設計に触れるため、実測なしでは決めません。風呂は実時間が60分に近ければ「60分は実物だった」で終わり、それも判断材料になります。</p></div>
+    <div class="dec"><h3>その場の明示判断で入れられるもの：延長の週上限／週次系の束ねと上限／運動の重複解消／バイト日の軽い型</h3><p>恒常ルールとして本人が決める事項です。効果は小さいものが多いですが、悪い日の崩壊を消す側に効きます。</p></div>
+  </div>
+</section>
+
+<footer>
+  材料は前回と同じ1ヶ月分（Todoist完了474件、開始・終了コメント、Apple Healthの睡眠）に、今回の3つの追加分析（運用の全数棚卸し／課題の高解像度化／解決策カタログ）を重ねたものです。詳細な集計と根拠は作業フォルダ time-analysis-20261121 の agents/agent8-operations.md、agent9-problems-hires.md、agent10-solutions.md にあります。限界：振り返りや夜の準備の「要素ごとの分数」は記録からは測れず、頻度を代理にしています。夜の準備の実測は24件中5件のみです。
+</footer>
+
+</div>
+</body>
+</html>
